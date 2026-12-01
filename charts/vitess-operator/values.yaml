@@ -24,7 +24,7 @@ serviceAccount:
   # Annotations to add to the service account
   annotations: {}
   # The name of the service account to use.
-  # If not set and create is true, a name is generated using the fullname template
+  # If empty and create is true, defaults to the operator resource name.
   name: vitess-operator
 
 podAnnotations: {}
@@ -79,9 +79,9 @@ deployment:
   - -v=4
   # -- Environment variables to pass to vitess-operator
   # Particularly noteworthy is WATCH_NAMESPACE to determine which
-  # namespaces to watch for CRDS. The default is the namespace wherein
-  # the chart is installed and can also be a direct "value" of a 
-  # comma-separated list of namespaces
+  # namespace to watch for CRDs. Only the release namespace is supported
+  # by this chart's namespaced RBAC; do not set a different namespace.
+  envVars: {}
   defaultEnvVars:
     WATCH_NAMESPACE:
       valueFrom:

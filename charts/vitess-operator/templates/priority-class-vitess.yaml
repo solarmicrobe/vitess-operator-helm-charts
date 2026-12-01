@@ -5,5 +5,7 @@ globalDefault: false
 kind: PriorityClass
 metadata:
   name: {{ .Values.priorityClass.vitess.name }}
+  labels:
+    {{- include "vitess-operator-chart.labels" . | nindent 4 }}
 value: {{ .Values.priorityClass.vitess.value }}
 {{- end -}}

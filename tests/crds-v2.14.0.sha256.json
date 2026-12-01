@@ -1,0 +1,10 @@
+{
+  "customresourcedefinition-etcdlockservers.planetscale.com.yaml": "32427aac3a14d4f193f34aa9989ccc2d31f93ea6aedf15317226721acb1080af",
+  "customresourcedefinition-vitessbackups.planetscale.com.yaml": "3e460a4b981dac63b5eb486b9969319e9191c31c51746bb8cdf0efc02d95ddc3",
+  "customresourcedefinition-vitessbackupschedules.planetscale.com.yaml": "8b934cfe4bddca91a7495a27d06473ea6230c17835583c79f3827bbf0188ea2d",
+  "customresourcedefinition-vitessbackupstorages.planetscale.com.yaml": "1c1535f2e3d6efa9be0d5294df0ce8d2feaac094779cd5944c1a953f529967e9",
+  "customresourcedefinition-vitesscells.planetscale.com.yaml": "22ffb816353294b062d2267a88d255c470fa61231adac548ae8134526cdb4129",
+  "customresourcedefinition-vitessclusters.planetscale.com.yaml": "3108cd1ed898927564a286cb63d39ef6c96ef0fd4115239f5ff92dc29ff10557",
+  "customresourcedefinition-vitesskeyspaces.planetscale.com.yaml": "4170af3fd411f76da3bedf5b6142691d22fc30bb520011e1f48d9b9e887098cd",
+  "customresourcedefinition-vitessshards.planetscale.com.yaml": "230653b7a676f989c201a597a8774da5efebc7781f93c1582fbd245cb7f0e8f6"
+}

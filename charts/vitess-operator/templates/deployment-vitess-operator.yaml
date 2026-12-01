@@ -1,7 +1,7 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: vitess-operator
+  name: {{ include "vitess-operator-chart.fullname" . }}
   namespace: {{ .Release.Namespace }}
   labels:
     {{- include "vitess-operator-chart.labels" . | nindent 4 }}
@@ -17,24 +17,24 @@ spec:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       labels:
-        {{- include "vitess-operator-chart.selectorLabels" . | nindent 8 }}
+        {{- include "vitess-operator-chart.labels" . | nindent 8 }}
     spec:
       {{- with .Values }}
       imagePullSecrets:
         {{- toYaml .imagePullSecrets | nindent 8 }}
       securityContext:
-        {{- toYaml .securityContext | nindent 8 }}
+        {{- toYaml .podSecurityContext | nindent 8 }}
       containers:
         - args:
             {{- toYaml .deployment.args | nindent 12 }}
           command:
             - vitess-operator
           env:
-            {{- range  $envVarName, $envVarValue := .deployment.envVars }}
+            {{- range  $envVarName, $envVarValue := .deployment.envVars | default dict }}
             - name: {{ $envVarName }}
               {{- toYaml $envVarValue | nindent 14}}
             {{- end }}
-            {{- $envVars := .deployment.envVars }}
+            {{- $envVars := .deployment.envVars | default dict }}
             {{- range  $envVarName, $envVarValue := .deployment.defaultEnvVars }}
             {{- if not  (hasKey $envVars $envVarName) }}
             - name: {{ $envVarName }}
@@ -44,9 +44,13 @@ spec:
           image: "{{ .image.repository }}:{{ .image.tag | default $.Chart.AppVersion }}"
           imagePullPolicy: {{ .image.pullPolicy }}
           name: vitess-operator
+          securityContext:
+            {{- toYaml .securityContext | nindent 12 }}
           resources:
             {{- toYaml .resources | nindent 12 }}
-      priorityClassName: vitess-operator-control-plane
+      {{- if .priorityClass.enabled }}
+      priorityClassName: {{ .priorityClass.vitessOperatorControlPlane.name | quote }}
+      {{- end }}
       {{- with $ }}
       serviceAccountName: {{ template "vitess-operator-chart.serviceAccountName" . }}
       {{- end }}

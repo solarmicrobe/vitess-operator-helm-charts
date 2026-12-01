@@ -5,22 +5,9 @@ Expand the name of the chart.
 {{- default .Chart.Name .Values.nameOverride | trunc 63 | trimSuffix "-" }}
 {{- end }}
 
-{{/*
-Create a default fully qualified app name.
-We truncate at 63 chars because some Kubernetes name fields are limited to this (by the DNS naming spec).
-If release name contains chart name it will be used as a full name.
-*/}}
+{{/* Keep the historic default resource name for upgrades. */}}
 {{- define "vitess-operator-chart.fullname" -}}
-{{- if .Values.fullnameOverride }}
-{{- .Values.fullnameOverride | trunc 63 | trimSuffix "-" }}
-{{- else }}
-{{- $name := default .Chart.Name .Values.nameOverride }}
-{{- if contains $name .Release.Name }}
-{{- .Release.Name | trunc 63 | trimSuffix "-" }}
-{{- else }}
-{{- printf "%s-%s" .Release.Name $name | trunc 63 | trimSuffix "-" }}
-{{- end }}
-{{- end }}
+{{- default (include "vitess-operator-chart.name" .) .Values.fullnameOverride | trunc 63 | trimSuffix "-" -}}
 {{- end }}
 
 {{/*
@@ -30,24 +17,34 @@ Create chart name and version as used by the chart label.
 {{- printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" | trunc 63 | trimSuffix "-" }}
 {{- end }}
 
-{{/*
-Common labels
-*/}}
-{{- define "vitess-operator-chart.labels" -}}
-helm.sh/chart: {{ include "vitess-operator-chart.chart" . }}
-{{ include "vitess-operator-chart.selectorLabels" . }}
-{{- if .Chart.AppVersion }}
-app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
-{{- end }}
-app.kubernetes.io/managed-by: {{ .Release.Service }}
+{{/* Chart-owned label keys cannot be overridden by user labels. */}}
+{{- define "vitess-operator-chart.validateLabels" -}}
+{{- range $labels := list .Values.labels .Values.selectorLabels -}}
+{{- range $key, $value := $labels -}}
+{{- if has $key (list "helm.sh/chart" "app.kubernetes.io/name" "app.kubernetes.io/instance" "app.kubernetes.io/version" "app.kubernetes.io/managed-by") -}}
+{{- fail (printf "label %s is reserved by the chart" $key) -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
 {{- end }}
 
-{{/*
-Selector labels
-*/}}
+{{- define "vitess-operator-chart.labels" -}}
+{{- include "vitess-operator-chart.validateLabels" . -}}
+{{- $labels := mergeOverwrite (dict) (.Values.labels | default dict) (.Values.selectorLabels | default dict) -}}
+{{- $_ := set $labels "helm.sh/chart" (include "vitess-operator-chart.chart" .) -}}
+{{- $_ := set $labels "app.kubernetes.io/name" (include "vitess-operator-chart.name" .) -}}
+{{- $_ := set $labels "app.kubernetes.io/instance" .Release.Name -}}
+{{- $_ := set $labels "app.kubernetes.io/version" .Chart.AppVersion -}}
+{{- $_ := set $labels "app.kubernetes.io/managed-by" .Release.Service -}}
+{{- toYaml $labels -}}
+{{- end }}
+
 {{- define "vitess-operator-chart.selectorLabels" -}}
-app.kubernetes.io/name: {{ include "vitess-operator-chart.name" . }}
-app.kubernetes.io/instance: {{ .Release.Name }}
+{{- include "vitess-operator-chart.validateLabels" . -}}
+{{- $labels := deepCopy (.Values.selectorLabels | default dict) -}}
+{{- $_ := set $labels "app.kubernetes.io/name" (include "vitess-operator-chart.name" .) -}}
+{{- $_ := set $labels "app.kubernetes.io/instance" .Release.Name -}}
+{{- toYaml $labels -}}
 {{- end }}
 
 {{/*
