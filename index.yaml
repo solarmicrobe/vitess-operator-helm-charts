@@ -1,9 +1,70 @@
+---
 apiVersion: v1
 entries:
   vitess-operator:
   - apiVersion: v2
+    appVersion: v2.17.1
+    created: '2026-12-01T17:54:53.017737-06:00'
+    description: Unofficial Helm packaging of the PlanetScale Vitess Operator
+    digest: 931784d7b4e2122c84d3865e341c027030940086e31faf946559867829d35554
+    name: vitess-operator
+    type: application
+    urls:
+    - https://github.com/solarmicrobe/vitess-operator-helm-charts/releases/download/vitess-operator-0.16.0/vitess-operator-0.16.0.tgz
+    version: 0.16.0
+  - apiVersion: v2
+    appVersion: v2.17.0
+    created: '2026-12-01T17:54:53.016139-06:00'
+    description: Unofficial Helm packaging of the PlanetScale Vitess Operator
+    digest: be256fa300ca3a19c3398158bb025ffca0bd09f8b2717f2e7939dde1323e36f7
+    name: vitess-operator
+    type: application
+    urls:
+    - https://github.com/solarmicrobe/vitess-operator-helm-charts/releases/download/vitess-operator-0.15.0/vitess-operator-0.15.0.tgz
+    version: 0.15.0
+  - apiVersion: v2
+    appVersion: v2.16.0
+    created: '2026-12-01T17:54:53.01519-06:00'
+    description: Unofficial Helm packaging of the PlanetScale Vitess Operator
+    digest: 80873346cd3eb5edffbd857e9b3bab204f6fd283e005659255c502ab9467fe81
+    name: vitess-operator
+    type: application
+    urls:
+    - https://github.com/solarmicrobe/vitess-operator-helm-charts/releases/download/vitess-operator-0.14.0/vitess-operator-0.14.0.tgz
+    version: 0.14.0
+  - apiVersion: v2
+    appVersion: v2.15.1
+    created: '2026-12-01T17:54:53.014226-06:00'
+    description: Unofficial Helm packaging of the PlanetScale Vitess Operator
+    digest: 78c25f5c7f868659232cc256105315d19353680bcb3cb74d5044c784d9df7100
+    name: vitess-operator
+    type: application
+    urls:
+    - https://github.com/solarmicrobe/vitess-operator-helm-charts/releases/download/vitess-operator-0.13.0/vitess-operator-0.13.0.tgz
+    version: 0.13.0
+  - apiVersion: v2
+    appVersion: v2.15.0
+    created: '2026-12-01T17:54:53.013142-06:00'
+    description: Unofficial Helm packaging of the PlanetScale Vitess Operator
+    digest: '090e29affc174616d5a610152d5231e366433465c04024518d84d68651e3d689'
+    name: vitess-operator
+    type: application
+    urls:
+    - https://github.com/solarmicrobe/vitess-operator-helm-charts/releases/download/vitess-operator-0.12.0/vitess-operator-0.12.0.tgz
+    version: 0.12.0
+  - apiVersion: v2
     appVersion: v2.14.0
-    created: "2025-04-18T16:15:51.476221578Z"
+    created: '2026-12-01T17:54:53.010936-06:00'
+    description: Unofficial Helm packaging of the PlanetScale Vitess Operator
+    digest: 2dd32ad0acb60c4f7c6e9b9af9f60b2d955cebafb146561ba730e81b337d8b82
+    name: vitess-operator
+    type: application
+    urls:
+    - https://github.com/solarmicrobe/vitess-operator-helm-charts/releases/download/vitess-operator-0.11.0/vitess-operator-0.11.0.tgz
+    version: 0.11.0
+  - apiVersion: v2
+    appVersion: v2.14.0
+    created: '2025-04-18T16:15:51.476221578Z'
     description: A Helm chart for Kubernetes
     digest: ed5531b47b73dbab91195079548769c0158519533ca986c040cfd03d400a784e
     name: vitess-operator
@@ -13,7 +74,7 @@ entries:
     version: 0.10.0
   - apiVersion: v2
     appVersion: v2.13.1
-    created: "2025-04-17T22:46:23.851736649Z"
+    created: '2025-04-17T22:46:23.851736649Z'
     description: A Helm chart for Kubernetes
     digest: cd75073a25709fe7824ebb857d244f6b841e7890dd64bbfede0708a20f66e91d
     name: vitess-operator
@@ -23,7 +84,7 @@ entries:
     version: 0.9.2
   - apiVersion: v2
     appVersion: v2.13.0
-    created: "2025-04-17T19:40:48.279327956Z"
+    created: '2025-04-17T19:40:48.279327956Z'
     description: A Helm chart for Kubernetes
     digest: 89881bff65bcbad4e2aa2d4549c0f69e3bd4a85832e1237f8e7ee6e1875c9bfb
     name: vitess-operator
@@ -33,7 +94,7 @@ entries:
     version: 0.9.1
   - apiVersion: v2
     appVersion: v2.13.0
-    created: "2025-04-17T18:03:43.145809635Z"
+    created: '2025-04-17T18:03:43.145809635Z'
     description: A Helm chart for Kubernetes
     digest: 0ab04f93dde348b77e63caccb722d196b57d1723f22d2d9694fb05d4dd5432d0
     name: vitess-operator
@@ -43,7 +104,7 @@ entries:
     version: 0.9.0
   - apiVersion: v2
     appVersion: v2.12.0
-    created: "2024-05-08T22:06:37.99741138Z"
+    created: '2024-05-08T22:06:37.99741138Z'
     description: A Helm chart for Kubernetes
     digest: cde27b2406df4b994e243340567c390624cb5b30b3f28ccde02274e5912e7844
     name: vitess-operator
@@ -53,7 +114,7 @@ entries:
     version: 0.8.1
   - apiVersion: v2
     appVersion: v2.12.0
-    created: "2024-05-08T22:03:06.414878384Z"
+    created: '2024-05-08T22:03:06.414878384Z'
     description: A Helm chart for Kubernetes
     digest: e97a9789e8f16844b8e0bfeb1acc271066dcd1a9cd9ac0f763828faaa118984a
     name: vitess-operator
@@ -63,7 +124,7 @@ entries:
     version: 0.8.0
   - apiVersion: v2
     appVersion: v2.12.0
-    created: "2024-05-04T15:52:22.496289168Z"
+    created: '2024-05-04T15:52:22.496289168Z'
     description: A Helm chart for Kubernetes
     digest: 74f6cebcd12c0172717dce4bf168e6afd0b54047747d87e43510ad591c62e7f3
     name: vitess-operator
@@ -73,7 +134,7 @@ entries:
     version: 0.7.0
   - apiVersion: v2
     appVersion: v2.11.0
-    created: "2024-05-04T06:19:19.938524991Z"
+    created: '2024-05-04T06:19:19.938524991Z'
     description: A Helm chart for Kubernetes
     digest: 98f483bd717bfadff2d1d764bad42a7b2226281d5f43e0c42e75cd75f7c8c7e7
     name: vitess-operator
@@ -83,7 +144,7 @@ entries:
     version: 0.6.0
   - apiVersion: v2
     appVersion: v2.10.2
-    created: "2023-09-22T21:18:59.518518939Z"
+    created: '2023-09-22T21:18:59.518518939Z'
     description: A Helm chart for Kubernetes
     digest: b3e5e6200136adc20d0a9beb2a486663a934484b6e1bf473a20eb7ee91ae2a97
     name: vitess-operator
@@ -93,7 +154,7 @@ entries:
     version: 0.5.1
   - apiVersion: v2
     appVersion: v2.10.2
-    created: "2023-09-22T16:20:39.248985976Z"
+    created: '2023-09-22T16:20:39.248985976Z'
     description: A Helm chart for Kubernetes
     digest: e75cba48b167fa547290f965bb199b083cbc96ac4ba703964abc2dcafc3eef83
     name: vitess-operator
@@ -103,7 +164,7 @@ entries:
     version: 0.5.0
   - apiVersion: v2
     appVersion: v2.8.4
-    created: "2023-05-05T04:05:20.448891997Z"
+    created: '2023-05-05T04:05:20.448891997Z'
     description: A Helm chart for Kubernetes
     digest: 274a16c7cf7ced194b5a660cf5561497ae7adaeda689b548f4459ee63155c30f
     name: vitess-operator
@@ -113,7 +174,7 @@ entries:
     version: 0.4.0
   - apiVersion: v2
     appVersion: v2.8.2
-    created: "2023-01-25T02:10:18.80010818Z"
+    created: '2023-01-25T02:10:18.80010818Z'
     description: A Helm chart for Kubernetes
     digest: 504f9ac92e23443fde2e44c0e4345d93249675a93eac25f9ffcc89a5bc6ec6c5
     name: vitess-operator
@@ -123,7 +184,7 @@ entries:
     version: 0.3.1
   - apiVersion: v2
     appVersion: 2.8.2
-    created: "2023-01-25T00:09:31.988531006Z"
+    created: '2023-01-25T00:09:31.988531006Z'
     description: A Helm chart for Kubernetes
     digest: b3cc6e63f1323cc1a4d0fce11abd70a797a8d3042448c599c21833561abc7755
     name: vitess-operator
@@ -131,4 +192,4 @@ entries:
     urls:
     - https://github.com/solarmicrobe/vitess-operator-helm-charts/releases/download/vitess-operator-0.3.0/vitess-operator-0.3.0.tgz
     version: 0.3.0
-generated: "2025-04-18T16:15:51.476319329Z"
+generated: '2026-12-01T17:54:53.008948-06:00'
