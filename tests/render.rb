@@ -20,11 +20,11 @@ def unique_keys(node)
   node.children&.each { |child| unique_keys(child) } if node.respond_to?(:children)
 end
 
-def render(values = {})
+def render(values = {}, namespace: 'operator-test', release: 'regression')
   Tempfile.create(['vitess-values', '.yaml']) do |file|
     file.write(JSON.generate(values)); file.flush
-    output, error, status = Open3.capture3('helm', 'template', 'regression', CHART,
-                                         '--namespace', 'operator-test', '--include-crds', '-f', file.path)
+    output, error, status = Open3.capture3('helm', 'template', release, CHART,
+                                         '--namespace', namespace, '--include-crds', '-f', file.path)
     check(status.success?, error)
     unique_keys(Psych.parse_stream(output))
     docs = YAML.load_stream(output).compact
@@ -43,9 +43,12 @@ def pod(docs)
 end
 
 base = render
-upstream_rules = JSON.parse(File.read(File.join(__dir__, 'rbac-v2.14.0.json')))
-check(base.find { |doc| doc['kind'] == 'Role' }['rules'] == upstream_rules, 'RBAC differs from v2.14.0 deploy/role.yaml')
-check(base.none? { |doc| %w[ClusterRole ClusterRoleBinding].include?(doc['kind']) }, 'RBAC must remain namespaced')
+upstream = JSON.parse(File.read(File.join(__dir__, 'rbac-v2.15.0.json')))
+upstream_rules = upstream['operator'].reject { |rule| rule['resources'] == ['namespaces'] }
+check(base.find { |doc| doc['kind'] == 'Role' }['rules'] == upstream_rules, 'Namespaced RBAC differs from upstream operator capabilities')
+cluster_role = base.find { |doc| doc['kind'] == 'ClusterRole' }
+check(cluster_role['rules'] == [{ 'apiGroups' => [''], 'resources' => ['namespaces'], 'resourceNames' => ['operator-test'], 'verbs' => ['get'] }], 'Namespace read access must be restricted')
+check(base.count { |doc| doc['kind'] == 'ClusterRoleBinding' } == 1, 'Missing namespace access binding')
 check(base.count { |doc| doc['kind'] == 'CustomResourceDefinition' } == 8, 'Expected eight CRDs')
 check(base.count { |doc| doc['kind'] == 'PriorityClass' } == 2, 'Expected two PriorityClasses')
 check(deployment(base).dig('metadata', 'name') == 'vitess-operator', 'Historic deployment name changed')
@@ -53,7 +56,7 @@ check(deployment(base).dig('spec', 'selector', 'matchLabels') == {
   'app.kubernetes.io/name' => 'vitess-operator', 'app.kubernetes.io/instance' => 'regression'
 }, 'Historic selector changed')
 check(pod(base)['priorityClassName'] == 'vitess-operator-control-plane', 'Default priority reference')
-check(pod(base).dig('containers', 0, 'image') == 'planetscale/vitess-operator:v2.14.0', 'Image must stay pinned')
+check(pod(base).dig('containers', 0, 'image') == 'planetscale/vitess-operator:v2.15.0', 'Image must stay pinned')
 check(pod(base).dig('containers', 0, 'env').size == 5, 'Default environment missing')
 
 [false, true].each do |existing|
@@ -86,7 +89,7 @@ check(container['securityContext'] == { 'allowPrivilegeEscalation' => false, 'ca
 env = container['env']
 check(env.map { |item| item['name'] }.uniq.size == env.size, 'Duplicate environment entries')
 check(env.find { |item| item['name'] == 'OPERATOR_NAME' } == { 'name' => 'OPERATOR_NAME', 'value' => 'custom' }, 'Override precedence')
-check(env.find { |item| item['name'] == 'WATCH_NAMESPACE' }.dig('valueFrom', 'fieldRef', 'fieldPath') == 'metadata.namespace', 'Default environment lost')
+check(env.find { |item| item['name'] == 'WATCH_NAMESPACE' }['value'] == 'operator-test', 'Generated namespace lost')
 check(configured.none? { |doc| doc['kind'] == 'ServiceAccount' }, 'Existing service account created')
 check(pod(configured)['serviceAccountName'] == 'existing-account', 'ServiceAccount reference')
 binding = configured.find { |doc| doc['kind'] == 'RoleBinding' }
@@ -113,10 +116,58 @@ check(pod(render('serviceAccount' => { 'create' => false, 'name' => '' }))['serv
   check(!status.success?, "Reserved labels accepted in #{key}")
 end
 
-# SHA-256 of the exact deploy/crds files at planetscale/vitess-operator tag v2.14.0.
-pins = JSON.parse(File.read(File.join(__dir__, 'crds-v2.14.0.sha256.json')))
+# SHA-256 of the exact deploy/crds files at planetscale/vitess-operator tag v2.15.0.
+pins = JSON.parse(File.read(File.join(__dir__, 'crds-v2.15.0.sha256.json')))
 check(Dir.glob(File.join(CHART, 'crds/*.yaml')).size == pins.size, 'Unexpected CRD files')
 pins.each do |filename, expected|
   check(Digest::SHA256.file(File.join(CHART, 'crds', filename)).hexdigest == expected, "Upstream CRD mismatch: #{filename}")
 end
-puts 'All render regression checks passed (CRDs pinned to v2.14.0).'
+puts 'All render regression checks passed (CRDs pinned to v2.15.0).'
+
+# Watch cache, manager grants, and local fork identities must describe one scope.
+scope = { 'namespaceScope' => { 'mode' => 'multiple', 'namespaces' => ['db-a', 'operator-test', 'db-b'] },
+          'serviceAccount' => { 'annotations' => { 'identity.example/cloud' => 'backup' } } }
+multi = render(scope)
+watched = %w[operator-test db-a db-b]
+check(pod(multi).dig('containers', 0, 'env').find { |env| env['name'] == 'WATCH_NAMESPACE' }['value'] == watched.join(','), 'Watch set mismatch')
+check(multi.select { |doc| doc['kind'] == 'ServiceAccount' }.map { |doc| doc.dig('metadata', 'namespace') }.sort == watched.sort, 'Missing local backup accounts')
+multi.select { |doc| doc['kind'] == 'ServiceAccount' }.each do |account|
+  check(account.dig('metadata', 'annotations', 'identity.example/cloud') == 'backup', 'Cloud identity annotation lost')
+end
+watched.each do |namespace|
+  role = multi.find { |doc| doc['kind'] == 'Role' && doc.dig('metadata', 'namespace') == namespace && doc.dig('metadata', 'name') == 'vitess-operator' }
+  check(role['rules'] == upstream_rules, 'Operator capabilities differ by namespace')
+  binding = multi.find { |doc| doc['kind'] == 'RoleBinding' && doc.dig('metadata', 'namespace') == namespace && doc.dig('metadata', 'name') == 'vitess-operator' }
+  check(binding['subjects'] == [{ 'kind' => 'ServiceAccount', 'name' => 'vitess-operator', 'namespace' => 'operator-test' }], 'Manager binding targets local backup account')
+end
+%w[db-a db-b].each do |namespace|
+  role = multi.find { |doc| doc['kind'] == 'Role' && doc.dig('metadata', 'namespace') == namespace && doc.dig('metadata', 'name').end_with?('-backup-storage') }
+  check(role['rules'] == upstream['backup'], 'Backup capabilities differ from upstream')
+  binding = multi.find { |doc| doc['kind'] == 'RoleBinding' && doc.dig('metadata', 'namespace') == namespace && doc.dig('metadata', 'name').end_with?('-backup-storage') }
+  check(binding['subjects'] == [{ 'kind' => 'ServiceAccount', 'name' => 'vitess-operator', 'namespace' => namespace }], 'Backup binding must target local account')
+end
+check(render(scope.merge('serviceAccount' => { 'create' => false, 'name' => 'provided' })).none? { |doc| doc['kind'] == 'ServiceAccount' }, 'Reused backup service accounts created')
+check(multi.find { |doc| doc['kind'] == 'ClusterRole' }.dig('rules', 0, 'resourceNames') == watched, 'Namespace reads exceed scope')
+other = render({}, namespace: 'other-operator')
+check(cluster_role.dig('metadata', 'name') != other.find { |doc| doc['kind'] == 'ClusterRole' }.dig('metadata', 'name'), 'Cross-namespace cluster name collision')
+long_names = ['a' * 53, 'a' * 52 + 'b'].map do |namespace|
+  render({}, namespace: namespace, release: 'release-name').find { |doc| doc['kind'] == 'ClusterRole' }.dig('metadata', 'name')
+end
+check(long_names.uniq.size == 2 && long_names.all? { |name| name.size <= 63 }, 'Truncated cluster role collision')
+invalid = [
+  { 'namespaceScope' => { 'mode' => 'all' } },
+  { 'namespaceScope' => { 'mode' => 'multiple', 'namespaces' => [] } },
+  { 'namespaceScope' => { 'namespaces' => ['db-a'] } },
+  { 'namespaceScope' => { 'mode' => 'multiple', 'namespaces' => 'db-a' } },
+  { 'namespaceScope' => { 'mode' => 'multiple', 'namespaces' => ['db-a', 'db-a'] } },
+  *['', '*', 'UPPER', 'db_a', 'a,b', '-a', 'a-', 'a' * 64, 7].map { |name| { 'namespaceScope' => { 'mode' => 'multiple', 'namespaces' => [name] } } },
+  *%w[envVars defaultEnvVars].map { |key| { 'deployment' => { key => { 'WATCH_NAMESPACE' => { 'value' => 'outside' } } } } }
+]
+invalid.each do |values|
+  Tempfile.create(['invalid-scope', '.yaml']) do |file|
+    file.write(JSON.generate(values)); file.flush
+    _, error, status = Open3.capture3('helm', 'template', 'regression', CHART, '-f', file.path)
+    check(!status.success? && error.match?(/namespaceScope|WATCH_NAMESPACE/), "Invalid scope accepted: #{values}")
+  end
+end
+puts 'All namespace isolation regression checks passed.'

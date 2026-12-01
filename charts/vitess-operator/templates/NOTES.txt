@@ -4,7 +4,9 @@ Check the operator:
   kubectl rollout status deployment/{{ include "vitess-operator-chart.fullname" . }} -n {{ .Release.Namespace }}
 
 This chart installs the operator, not a database. Create Vitess custom resources
-in the same namespace. See the packaged README for configuration and upgrades.
+in the configured watched namespaces:
+  {{ include "vitess-operator-chart.namespaces" . | fromJsonArray | join ", " }}
+Keep effective watched sets disjoint across operator installations. See the packaged README for configuration and upgrades.
 Helm does not upgrade CRDs; apply the target chart's CRDs before helm upgrade.
 
 Upstream documentation for the packaged operator:

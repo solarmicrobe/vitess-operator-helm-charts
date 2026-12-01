@@ -1,8 +1,11 @@
+{{- range $namespace := (include "vitess-operator-chart.namespaces" . | fromJsonArray) }}
+{{- with $ }}
+---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   name: {{ include "vitess-operator-chart.fullname" . }}
-  namespace: {{ .Release.Namespace }}
+  namespace: {{ $namespace }}
   labels:
     {{- include "vitess-operator-chart.labels" . | nindent 4 }}
 roleRef:
@@ -13,3 +16,5 @@ subjects:
   - kind: ServiceAccount
     name: {{ include "vitess-operator-chart.serviceAccountName" . }}
     namespace: {{ .Release.Namespace }}
+{{- end }}
+{{- end }}

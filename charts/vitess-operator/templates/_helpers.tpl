@@ -57,3 +57,40 @@ Create the name of the service account to use
 {{- default "default" .Values.serviceAccount.name }}
 {{- end }}
 {{- end }}
+
+{{/* Validate one explicit watch scope and share it between cache and RBAC. */}}
+{{- define "vitess-operator-chart.namespaces" -}}
+{{- $scope := .Values.namespaceScope -}}
+{{- if not (kindIs "map" $scope) -}}{{ fail "namespaceScope must be a map" }}{{- end -}}
+{{- if not (has $scope.mode (list "single" "multiple")) -}}
+{{- fail "namespaceScope.mode must be single or multiple" -}}
+{{- end -}}
+{{- if not (kindIs "slice" $scope.namespaces) -}}{{ fail "namespaceScope.namespaces must be a list" }}{{- end -}}
+{{- if and (eq $scope.mode "single") (gt (len $scope.namespaces) 0) -}}
+{{- fail "namespaceScope.namespaces must be empty in single mode" -}}
+{{- end -}}
+{{- if and (eq $scope.mode "multiple") (eq (len $scope.namespaces) 0) -}}
+{{- fail "namespaceScope.namespaces must be nonempty in multiple mode" -}}
+{{- end -}}
+{{- $seen := dict -}}
+{{- $namespaces := list .Release.Namespace -}}
+{{- range $ns := $scope.namespaces -}}
+{{- if not (kindIs "string" $ns) -}}{{ fail "namespaceScope namespaces must be strings" }}{{- end -}}
+{{- if or (gt (len $ns) 63) (not (regexMatch "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$" $ns)) -}}
+{{- fail (printf "invalid namespaceScope namespace: %s" $ns) -}}
+{{- end -}}
+{{- if hasKey $seen $ns -}}{{ fail (printf "duplicate namespaceScope namespace: %s" $ns) }}{{- end -}}
+{{- $_ := set $seen $ns true -}}
+{{- if ne $ns $.Release.Namespace -}}{{- $namespaces = append $namespaces $ns -}}{{- end -}}
+{{- end -}}
+{{- range $env := list .Values.deployment.envVars .Values.deployment.defaultEnvVars -}}
+{{- if hasKey ($env | default dict) "WATCH_NAMESPACE" -}}{{ fail "WATCH_NAMESPACE is generated from namespaceScope; remove the environment override" }}{{- end -}}
+{{- end -}}
+{{- toJson $namespaces -}}
+{{- end -}}
+
+{{/* Cluster identities must differ even across equal release names/namespaces. */}}
+{{- define "vitess-operator-chart.namespaceRoleName" -}}
+{{- $identity := printf "%s/%s" .Release.Namespace .Release.Name -}}
+{{- printf "%s-%s" (printf "%s-%s-namespaces" .Release.Name .Release.Namespace | trunc 50 | trimSuffix "-") (sha256sum $identity | trunc 12) -}}
+{{- end -}}

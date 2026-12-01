@@ -18,6 +18,12 @@ imagePullSecrets: []
 nameOverride: ""
 fullnameOverride: ""
 
+# Single watches the release namespace. Multiple watches the listed namespaces
+# plus the release namespace. Target namespaces must already exist.
+namespaceScope:
+  mode: single
+  namespaces: []
+
 serviceAccount:
   # Specifies whether a service account should be created
   create: true
@@ -78,15 +84,9 @@ deployment:
   - --logtostderr
   - -v=4
   # -- Environment variables to pass to vitess-operator
-  # Particularly noteworthy is WATCH_NAMESPACE to determine which
-  # namespace to watch for CRDs. Only the release namespace is supported
-  # by this chart's namespaced RBAC; do not set a different namespace.
+  # WATCH_NAMESPACE is generated from namespaceScope and cannot be overridden.
   envVars: {}
   defaultEnvVars:
-    WATCH_NAMESPACE:
-      valueFrom:
-        fieldRef:
-          fieldPath: metadata.namespace
     POD_NAME:
       valueFrom:
         fieldRef:

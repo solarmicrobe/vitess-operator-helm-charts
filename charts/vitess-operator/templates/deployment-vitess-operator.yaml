@@ -1,3 +1,4 @@
+{{- $namespaces := include "vitess-operator-chart.namespaces" . | fromJsonArray -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -30,6 +31,8 @@ spec:
           command:
             - vitess-operator
           env:
+            - name: WATCH_NAMESPACE
+              value: {{ join "," $namespaces | quote }}
             {{- range  $envVarName, $envVarValue := .deployment.envVars | default dict }}
             - name: {{ $envVarName }}
               {{- toYaml $envVarValue | nindent 14}}
