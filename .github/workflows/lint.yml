@@ -21,7 +21,8 @@ jobs:
 
       - uses: actions/setup-python@v5.3.0
         with:
-          python-version: '3.x'
+          # chart-testing's bundled Yamale requires legacy AST nodes removed in newer Python.
+          python-version: '3.12'
           check-latest: true
 
       - name: Set up chart-testing
