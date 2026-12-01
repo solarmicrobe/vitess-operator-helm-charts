@@ -8,6 +8,10 @@ require 'tempfile'
 
 ROOT = File.expand_path('..', __dir__)
 CHART = File.join(ROOT, 'charts/vitess-operator')
+METADATA = YAML.load_file(File.join(CHART, 'Chart.yaml'))
+APP_VERSION = METADATA.fetch('appVersion')
+RELEASES = { '0.11.0' => 'v2.14.0', '0.12.0' => 'v2.15.0', '0.13.0' => 'v2.15.1',
+             '0.14.0' => 'v2.16.0', '0.15.0' => 'v2.17.0', '0.16.0' => 'v2.17.1' }.freeze
 def check(condition, message)
   raise message unless condition
 end
@@ -42,8 +46,9 @@ def pod(docs)
   deployment(docs).dig('spec', 'template', 'spec')
 end
 
+check(RELEASES[METADATA.fetch('version')] == APP_VERSION, 'Unexpected chart/operator release mapping')
 base = render
-upstream = JSON.parse(File.read(File.join(__dir__, 'rbac-v2.15.0.json')))
+upstream = JSON.parse(File.read(File.join(__dir__, "rbac-#{APP_VERSION}.json")))
 upstream_rules = upstream['operator'].reject { |rule| rule['resources'] == ['namespaces'] }
 check(base.find { |doc| doc['kind'] == 'Role' }['rules'] == upstream_rules, 'Namespaced RBAC differs from upstream operator capabilities')
 cluster_role = base.find { |doc| doc['kind'] == 'ClusterRole' }
@@ -56,7 +61,7 @@ check(deployment(base).dig('spec', 'selector', 'matchLabels') == {
   'app.kubernetes.io/name' => 'vitess-operator', 'app.kubernetes.io/instance' => 'regression'
 }, 'Historic selector changed')
 check(pod(base)['priorityClassName'] == 'vitess-operator-control-plane', 'Default priority reference')
-check(pod(base).dig('containers', 0, 'image') == 'planetscale/vitess-operator:v2.15.0', 'Image must stay pinned')
+check(pod(base).dig('containers', 0, 'image') == "planetscale/vitess-operator:#{APP_VERSION}", 'Image must stay pinned')
 check(pod(base).dig('containers', 0, 'env').size == 5, 'Default environment missing')
 
 [false, true].each do |existing|
@@ -116,13 +121,13 @@ check(pod(render('serviceAccount' => { 'create' => false, 'name' => '' }))['serv
   check(!status.success?, "Reserved labels accepted in #{key}")
 end
 
-# SHA-256 of the exact deploy/crds files at planetscale/vitess-operator tag v2.15.0.
-pins = JSON.parse(File.read(File.join(__dir__, 'crds-v2.15.0.sha256.json')))
+# SHA-256 of the exact tagged deploy/crds files, independently recorded from upstream.
+pins = JSON.parse(File.read(File.join(__dir__, "crds-#{APP_VERSION}.sha256.json")))
 check(Dir.glob(File.join(CHART, 'crds/*.yaml')).size == pins.size, 'Unexpected CRD files')
 pins.each do |filename, expected|
   check(Digest::SHA256.file(File.join(CHART, 'crds', filename)).hexdigest == expected, "Upstream CRD mismatch: #{filename}")
 end
-puts 'All render regression checks passed (CRDs pinned to v2.15.0).'
+puts "All render regression checks passed (CRDs pinned to #{APP_VERSION})."
 
 # Watch cache, manager grants, and local fork identities must describe one scope.
 scope = { 'namespaceScope' => { 'mode' => 'multiple', 'namespaces' => ['db-a', 'operator-test', 'db-b'] },
