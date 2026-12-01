@@ -1,8 +1,8 @@
 # Vitess Operator
 
-This is an **unofficial Helm chart** for the [PlanetScale Vitess Operator](https://github.com/planetscale/vitess-operator/tree/v2.15.1). It packages upstream deployment manifests into a configurable Helm release. It installs the operator, scoped namespaced RBAC and service accounts, a restricted cluster-wide namespace-read grant, optional cluster-wide PriorityClasses, and eight cluster-wide CRDs. Create a `VitessCluster` separately to run a database; this chart does not provision one.
+This is an **unofficial Helm chart** for the [PlanetScale Vitess Operator](https://github.com/planetscale/vitess-operator/tree/v2.16.0). It packages upstream deployment manifests into a configurable Helm release. It installs the operator, scoped namespaced RBAC and service accounts, a restricted cluster-wide namespace-read grant, optional cluster-wide PriorityClasses, and eight cluster-wide CRDs. Create a `VitessCluster` separately to run a database; this chart does not provision one.
 
-Chart **0.13.0** pins operator **v2.15.1**. The default image tag follows `Chart.yaml`'s `appVersion`. CRDs are copied byte-for-byte from [`deploy/crds` at v2.15.1](https://github.com/planetscale/vitess-operator/tree/v2.15.1/deploy/crds); RBAC capabilities and operator defaults come from the [same tagged deploy directory](https://github.com/planetscale/vitess-operator/tree/v2.15.1/deploy). Helm templates add release configuration and labels. Image tag overrides do not update CRDs or RBAC: validate all three together before changing the operator version.
+Chart **0.14.0** pins operator **v2.16.0**. The default image tag follows `Chart.yaml`'s `appVersion`. CRDs are copied byte-for-byte from [`deploy/crds` at v2.16.0](https://github.com/planetscale/vitess-operator/tree/v2.16.0/deploy/crds); RBAC capabilities and operator defaults come from the [same tagged deploy directory](https://github.com/planetscale/vitess-operator/tree/v2.16.0/deploy). Helm templates add release configuration and labels. Image tag overrides do not update CRDs or RBAC: validate all three together before changing the operator version.
 
 ## Stable chart snapshots
 
@@ -71,7 +71,7 @@ With `serviceAccount.create: false`, precreate `serviceAccount.name` in **every 
 
 CRDs and default PriorityClasses are shared cluster resources. Install CRDs once, use `--skip-crds` for additional installations, and manage CRD upgrades explicitly. Let one release own shared PriorityClasses and set `priorityClass.useExisting=true` on additional releases. Keep the owning release installed while those classes are in use. Namespaces are never created by this chart; `--create-namespace` creates only the release namespace. Helm cannot detect overlaps with other installations, so check scope lists before deploying.
 
-Follow upstream's [tagged getting-started documentation](https://github.com/planetscale/vitess-operator/tree/v2.15.1/docs) and [CRD API reference](https://github.com/planetscale/vitess-operator/blob/v2.15.1/docs/api.md) to configure a database, storage, credentials, and access. Use the [tagged compatibility table](https://github.com/planetscale/vitess-operator/blob/v2.15.1/README.md#compatibility) to choose Kubernetes and Vitess versions.
+Follow upstream's [tagged getting-started documentation](https://github.com/planetscale/vitess-operator/tree/v2.16.0/docs) and [CRD API reference](https://github.com/planetscale/vitess-operator/blob/v2.16.0/docs/api.md) to configure a database, storage, credentials, and access. Use the [tagged compatibility table](https://github.com/planetscale/vitess-operator/blob/v2.16.0/README.md#compatibility) to choose Kubernetes and Vitess versions.
 
 ## Configuration
 
@@ -80,7 +80,7 @@ Pass a values file with `-f operator-values.yaml`. All options and defaults are 
 | Value | Default | Behavior |
 | --- | --- | --- |
 | `replicaCount` | `1` | Operator Deployment replicas. |
-| `image.repository`, `image.tag` | `planetscale/vitess-operator`, empty | Empty tag uses `appVersion` (`v2.15.1`). |
+| `image.repository`, `image.tag` | `planetscale/vitess-operator`, empty | Empty tag uses `appVersion` (`v2.16.0`). |
 | `image.pullPolicy`, `imagePullSecrets` | `IfNotPresent`, `[]` | Image pulling configuration. |
 | `namespaceScope.mode`, `namespaceScope.namespaces` | `single`, `[]` | Watch the release namespace, or selected namespaces plus the release namespace in `multiple` mode. |
 | `serviceAccount.create`, `serviceAccount.name` | `true`, `vitess-operator` | Create or reference an account in every effective watched namespace. An empty name uses the operator resource name when creating, or `default` when reusing. |
@@ -136,7 +136,7 @@ priorityClass:
 
 With `enabled: true`, the operator pod references `vitessOperatorControlPlane.name` whether the chart creates the class or reuses it. With `enabled: false`, neither class is created and the operator pod omits `priorityClassName`; `useExisting` has no effect in that mode. Create the referenced class before installing with `useExisting: true`.
 
-`vitess.name` changes the name of the class created by this chart. It does **not** change the priority class of operator-generated database workloads: upstream v2.15.1 defaults those workloads to `vitess`. Keep that shared class available, or set appropriate workload priority class fields in your `VitessCluster` specification using the upstream API. Disabling this chart's classes does not remove that workload requirement.
+`vitess.name` changes the name of the class created by this chart. It does **not** change the priority class of operator-generated database workloads: upstream v2.16.0 defaults those workloads to `vitess`. Keep that shared class available, or set appropriate workload priority class fields in your `VitessCluster` specification using the upstream API. Disabling this chart's classes does not remove that workload requirement.
 
 ## Upgrade
 
@@ -169,4 +169,4 @@ Chart and operator versions are independent. Chart-only fixes can keep `appVersi
 
 ## Local verification
 
-From the repository root, run `ruby tests/render.rb`, `helm lint charts/vitess-operator`, and `helm package charts/vitess-operator --destination /tmp`. The Ruby tests use only its standard library and Helm. They cover resource identity, priority modes, security placement, environment precedence, service accounts, labels/naming, and SHA-256 fidelity of all eight CRDs to upstream v2.15.1, plus scope validation, cache/RBAC agreement, local backup identities, and cross-installation cluster resource uniqueness.
+From the repository root, run `ruby tests/render.rb`, `helm lint charts/vitess-operator`, and `helm package charts/vitess-operator --destination /tmp`. The Ruby tests use only its standard library and Helm. They cover resource identity, priority modes, security placement, environment precedence, service accounts, labels/naming, and SHA-256 fidelity of all eight CRDs to upstream v2.16.0, plus scope validation, cache/RBAC agreement, local backup identities, and cross-installation cluster resource uniqueness.

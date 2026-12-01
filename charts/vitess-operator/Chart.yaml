@@ -4,6 +4,6 @@ description: Unofficial Helm packaging of the PlanetScale Vitess Operator
 
 type: application
 
-version: 0.13.0
+version: 0.14.0
 
-appVersion: "v2.15.1"
+appVersion: "v2.16.0"
