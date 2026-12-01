@@ -65,20 +65,20 @@ check(pod(base).dig('containers', 0, 'image') == "planetscale/vitess-operator:#{
 check(pod(base).dig('containers', 0, 'env').size == 5, 'Default environment missing')
 
 [false, true].each do |existing|
-  docs = render('priorityClass' => { 'enabled' => false, 'useExisting' => existing })
+  docs = render({ 'priorityClass' => { 'enabled' => false, 'useExisting' => existing } })
   check(docs.none? { |doc| doc['kind'] == 'PriorityClass' }, 'Disabled priority classes created')
   check(!pod(docs).key?('priorityClassName'), 'Disabled priority reference present')
 end
 [false, true].each do |existing|
-  docs = render('priorityClass' => { 'useExisting' => existing,
+  docs = render({ 'priorityClass' => { 'useExisting' => existing,
                                    'vitess' => { 'name' => 'custom-vitess' },
-                                   'vitessOperatorControlPlane' => { 'name' => 'custom-control' } })
+                                   'vitessOperatorControlPlane' => { 'name' => 'custom-control' } } })
   names = docs.select { |doc| doc['kind'] == 'PriorityClass' }.map { |doc| doc.dig('metadata', 'name') }.sort
   check(names == (existing ? [] : %w[custom-control custom-vitess]), 'PriorityClass generation/custom names')
   check(pod(docs)['priorityClassName'] == 'custom-control', 'Custom priority reference ignored')
 end
 
-configured = render(
+configured = render({
   'podSecurityContext' => { 'fsGroup' => 2000 },
   'securityContext' => { 'allowPrivilegeEscalation' => false, 'capabilities' => { 'drop' => ['ALL'] } },
   'deployment' => { 'envVars' => { 'OPERATOR_NAME' => { 'value' => 'custom' },
@@ -87,7 +87,7 @@ configured = render(
   'labels' => { 'team' => 'database', 'routing' => 'general' },
   'selectorLabels' => { 'routing' => 'specific' },
   'fullnameOverride' => 'custom-operator'
-)
+})
 check(pod(configured)['securityContext'] == { 'fsGroup' => 2000 }, 'Pod security context placement')
 container = pod(configured).fetch('containers').first
 check(container['securityContext'] == { 'allowPrivilegeEscalation' => false, 'capabilities' => { 'drop' => ['ALL'] } }, 'Container security context placement')
@@ -112,10 +112,10 @@ selector = deployment(configured).dig('spec', 'selector', 'matchLabels')
 labels = deployment(configured).dig('spec', 'template', 'metadata', 'labels')
 check(selector.all? { |key, value| labels[key] == value }, 'Selector does not match pods')
 check(deployment(configured).dig('metadata', 'name') == 'custom-operator', 'Fullname override ignored')
-renamed = render('nameOverride' => 'renamed', 'serviceAccount' => { 'name' => '' })
+renamed = render({ 'nameOverride' => 'renamed', 'serviceAccount' => { 'name' => '' } })
 check(deployment(renamed).dig('metadata', 'name') == 'renamed', 'Name override ignored')
 check(pod(renamed)['serviceAccountName'] == 'renamed', 'Generated service account name')
-check(pod(render('serviceAccount' => { 'create' => false, 'name' => '' }))['serviceAccountName'] == 'default', 'Default service account fallback')
+check(pod(render({ 'serviceAccount' => { 'create' => false, 'name' => '' } }))['serviceAccountName'] == 'default', 'Default service account fallback')
 %w[labels selectorLabels].each do |key|
   _, _, status = Open3.capture3('helm', 'template', 'regression', CHART, '--set', "#{key}.app\\.kubernetes\\.io/name=collision")
   check(!status.success?, "Reserved labels accepted in #{key}")
