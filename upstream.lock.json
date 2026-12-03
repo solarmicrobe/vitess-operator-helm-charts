@@ -1,9 +1,9 @@
 {
   "repository": "planetscale/vitess-operator",
-  "tag": "v2.17.1",
-  "commit": "8c4942b499db68333090651e2b9cce2da2446e42",
-  "published_at": "2026-09-03T16:04:56Z",
-  "release_id": 382158133,
+  "tag": "v2.17.2",
+  "commit": "a56e3f457f2b83922d95fd2af85390dbdc3e84ec",
+  "published_at": "2026-12-02T18:35:10Z",
+  "release_id": 466719265,
   "crds": {
     "planetscale.com_etcdlockservers.yaml": "customresourcedefinition-etcdlockservers.planetscale.com.yaml",
     "planetscale.com_vitessbackups.yaml": "customresourcedefinition-vitessbackups.planetscale.com.yaml",
