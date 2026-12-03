@@ -56,6 +56,12 @@ module Upstream
       api("contents/#{path}?ref=#{sha}", '-H', 'Accept: application/vnd.github.raw+json')
     end
   end
+  def self.open_update_prs(pages, repository)
+    pages.flatten(1).select do |pr|
+      pr.dig('head', 'repo', 'full_name') == repository &&
+        pr.dig('head', 'ref').to_s.start_with?('automation/upstream-')
+    end
+  end
   def self.branch_name(tag)
     Release.new(tag)
     "automation/upstream-#{tag}"

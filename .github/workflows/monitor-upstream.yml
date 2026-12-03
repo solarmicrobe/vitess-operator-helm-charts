@@ -53,7 +53,8 @@ jobs:
       - name: Check for a queued PR or an occupied branch
         id: queue
         run: |
-          existing=$(gh api --paginate --slurp "repos/$GH_REPO/pulls?state=open&per_page=100" --jq '[.[][] | select(.head.repo.full_name == env.GH_REPO and (.head.ref | startswith("automation/upstream-")))] | length')
+          set -euo pipefail
+          existing=$(gh api --paginate --slurp "repos/$GH_REPO/pulls?state=open&per_page=100" | ruby -r ./scripts/upstream.rb -e 'puts Upstream.open_update_prs(JSON.parse(STDIN.read), ENV.fetch("GH_REPO")).length')
           if [ "$existing" != 0 ]; then
             echo 'An upstream update PR is already queued; review it before the next release.' >> "$GITHUB_STEP_SUMMARY"
             echo 'occupied=true' >> "$GITHUB_OUTPUT"

@@ -255,6 +255,17 @@ class UpstreamTest < Minitest::Test
       assert_match(/locked release cursor/, assert_raises(RuntimeError) { @runner.next_release }.message)
     end
   end
+  def test_open_update_prs_checks_all_pages_and_only_reserved_same_repo_heads
+    repo = 'solarmicrobe/vitess-operator-helm-charts'
+    pr = ->(number, owner, ref) { { 'number' => number, 'head' => { 'repo' => { 'full_name' => owner }, 'ref' => ref } } }
+    pages = [
+      [pr.call(1, repo, 'feature/other'), pr.call(2, 'someone/fork', 'automation/upstream-v2.17.2')],
+      [pr.call(3, repo, 'automation/upstream-v2.17.2'), pr.call(4, repo, 'automation/upstream-v2.18.0-rc1')],
+      [{ 'number' => 5, 'head' => { 'repo' => nil, 'ref' => 'automation/upstream-deleted-fork' } }]
+    ]
+    assert_equal [3, 4], Upstream.open_update_prs(pages, repo).map { |item| item.fetch('number') }
+    assert_empty Upstream.open_update_prs([[]], repo)
+  end
   def test_github_client_requests_all_pages
     client = Upstream::GitHub.new
     client.define_singleton_method(:api) do |path, *args|
