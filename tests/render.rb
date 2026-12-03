@@ -10,8 +10,7 @@ ROOT = File.expand_path('..', __dir__)
 CHART = File.join(ROOT, 'charts/vitess-operator')
 METADATA = YAML.load_file(File.join(CHART, 'Chart.yaml'))
 APP_VERSION = METADATA.fetch('appVersion')
-RELEASES = { '0.11.0' => 'v2.14.0', '0.12.0' => 'v2.15.0', '0.13.0' => 'v2.15.1',
-             '0.14.0' => 'v2.16.0', '0.15.0' => 'v2.17.0', '0.16.0' => 'v2.17.1' }.freeze
+RELEASES = JSON.parse(File.read(File.join(__dir__, 'release-map.json'))).freeze
 def check(condition, message)
   raise message unless condition
 end
@@ -31,7 +30,11 @@ def render(values = {}, namespace: 'operator-test', release: 'regression')
                                          '--namespace', namespace, '--include-crds', '-f', file.path)
     check(status.success?, error)
     unique_keys(Psych.parse_stream(output))
-    docs = YAML.load_stream(output).compact
+    docs = Psych.parse_stream(output).children.map do |doc|
+      stream = Psych::Nodes::Stream.new
+      stream.children << doc
+      YAML.safe_load(stream.to_yaml, aliases: false)
+    end.compact
     identities = docs.map { |doc| [doc['apiVersion'], doc['kind'], doc.dig('metadata', 'namespace'), doc.dig('metadata', 'name')] }
     check(identities.uniq == identities, 'Duplicate resource identities')
     docs

@@ -1,0 +1,25 @@
+{
+  "repository": "planetscale/vitess-operator",
+  "tag": "v2.17.1",
+  "commit": "8c4942b499db68333090651e2b9cce2da2446e42",
+  "published_at": "2026-09-03T16:04:56Z",
+  "release_id": 382158133,
+  "crds": {
+    "planetscale.com_etcdlockservers.yaml": "customresourcedefinition-etcdlockservers.planetscale.com.yaml",
+    "planetscale.com_vitessbackups.yaml": "customresourcedefinition-vitessbackups.planetscale.com.yaml",
+    "planetscale.com_vitessbackupschedules.yaml": "customresourcedefinition-vitessbackupschedules.planetscale.com.yaml",
+    "planetscale.com_vitessbackupstorages.yaml": "customresourcedefinition-vitessbackupstorages.planetscale.com.yaml",
+    "planetscale.com_vitesscells.yaml": "customresourcedefinition-vitesscells.planetscale.com.yaml",
+    "planetscale.com_vitessclusters.yaml": "customresourcedefinition-vitessclusters.planetscale.com.yaml",
+    "planetscale.com_vitesskeyspaces.yaml": "customresourcedefinition-vitesskeyspaces.planetscale.com.yaml",
+    "planetscale.com_vitessshards.yaml": "customresourcedefinition-vitessshards.planetscale.com.yaml"
+  },
+  "manifests": {
+    "operator.yaml": "ec5484e75df70fa7a340aa4544e05304545ff0ab314fa88df4b668ddcf166fa7",
+    "role.yaml": "a2434e14f5c04babd5028057ce27982359da8d7b9435d9d8bfe47ff4eddf4377",
+    "role_binding.yaml": "d1d08b49f28db5340535f4aa9c53e33a759f7c318fe45c60b9860eac3260b492",
+    "service_account.yaml": "53740f8f738745029157ea76a004fdd2ca0c9be2375061c7f732b13cbecc442e",
+    "priority.yaml": "983292db944602e7a2f947b05549fbdd8ac7d8ac881460ec3b96d153a457c235",
+    "kustomization.yaml": "767fa3669a7972dc36f9f610ce71fb298291d85ac980eef7f25142c06c4ba4c5"
+  }
+}

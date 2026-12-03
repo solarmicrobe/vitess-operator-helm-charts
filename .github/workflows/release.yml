@@ -8,8 +8,12 @@ on:
 jobs:
   release:
     runs-on: ubuntu-latest
-    permissions: 
+    concurrency:
+      group: chart-publication
+      cancel-in-progress: false
+    permissions:
       contents: write
+      pages: write
     steps:
       - name: Checkout
         uses: actions/checkout@v3
@@ -29,9 +33,22 @@ jobs:
         uses: azure/setup-helm@v3
         with:
           version: v3.8.0
+      - name: Classify chart version
+        id: chart
+        run: ruby scripts/publish_prerelease.rb --classify >> "$GITHUB_OUTPUT"
       - name: Run chart-releaser
+        if: steps.chart.outputs.prerelease == 'false'
         uses: helm/chart-releaser-action@v1.5.0
         with:
           charts_dir: charts
         env:
           CR_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
+      - name: Publish prerelease chart
+        if: steps.chart.outputs.prerelease == 'true'
+        run: ruby scripts/publish_prerelease.rb
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Refresh GitHub Pages
+        run: ruby scripts/publish_prerelease.rb --refresh-pages
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

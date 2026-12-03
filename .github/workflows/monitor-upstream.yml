@@ -1,0 +1,106 @@
+name: Monitor upstream operator releases
+on:
+  schedule:
+    - cron: '23 8 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: upstream-release-preparation
+  cancel-in-progress: false
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      needs_update: ${{ steps.detect.outputs.needs_update }}
+      next_tag: ${{ steps.detect.outputs.next_tag }}
+      bot_branch: ${{ steps.detect.outputs.bot_branch }}
+    steps:
+      - uses: actions/checkout@v3
+      - name: Validate current immutable upstream and detect next release
+        id: detect
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ruby scripts/upstream.rb check-current
+          ruby -r ./scripts/upstream.rb -e '
+            runner = Upstream::Runner.new(Dir.pwd)
+            release = runner.next_release
+            File.open(ENV.fetch("GITHUB_OUTPUT"), "a") { |f| f.puts "needs_update=#{!release.nil?}" }
+            if release
+              tag = release.fetch("tag_name")
+              branch = Upstream.branch_name(tag)
+              File.open(ENV.fetch("GITHUB_OUTPUT"), "a") { |f| f.puts "next_tag=#{tag}", "bot_branch=#{branch}" }
+            end
+            File.open(ENV.fetch("GITHUB_STEP_SUMMARY"), "a") { |f| f.puts(release ? "Next queued release: #{release.fetch("tag_name")}. Preparing one review PR." : "No new upstream releases.") }
+          '
+  prepare:
+    needs: detect
+    if: needs.detect.outputs.needs_update == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BOT_BRANCH: ${{ needs.detect.outputs.bot_branch }}
+      NEXT_TAG: ${{ needs.detect.outputs.next_tag }}
+    steps:
+      - uses: actions/checkout@v3
+        with:
+          fetch-depth: 0
+      - name: Check for a queued PR or an occupied branch
+        id: queue
+        run: |
+          existing=$(gh api --paginate --slurp "repos/$GH_REPO/pulls?state=open&per_page=100" --jq '[.[][] | select(.head.repo.full_name == env.GH_REPO and (.head.ref | startswith("automation/upstream-")))] | length')
+          if [ "$existing" != 0 ]; then
+            echo 'An upstream update PR is already queued; review it before the next release.' >> "$GITHUB_STEP_SUMMARY"
+            echo 'occupied=true' >> "$GITHUB_OUTPUT"
+          elif git ls-remote --exit-code --heads origin "$BOT_BRANCH" >/dev/null; then
+            echo '::error::Bot branch already exists without an open PR. Review/delete it manually; refusing to overwrite it.'
+            exit 1
+          fi
+      - uses: azure/setup-helm@v4.2.0
+        if: steps.queue.outputs.occupied != 'true'
+        with:
+          version: v3.17.0
+      - name: Prepare and validate the next release
+        if: steps.queue.outputs.occupied != 'true'
+        run: |
+          set -euo pipefail
+          ruby scripts/upstream.rb prepare | tee /tmp/preparation.json
+          ruby -rjson -e 'abort "Queued release changed; rerun monitoring" unless JSON.parse(File.read("/tmp/preparation.json")).fetch("tag") == ENV.fetch("NEXT_TAG")'
+          ruby tests/upstream_test.rb
+          ruby tests/publish_prerelease_test.rb
+          ruby tests/render.rb
+          helm lint charts/vitess-operator
+          ruby scripts/upstream.rb check-current
+      - name: Commit and open one review PR
+        if: steps.queue.outputs.occupied != 'true'
+        env:
+          BASE_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$BOT_BRANCH"
+          git add charts/vitess-operator tests upstream.lock.json
+          git commit -m 'feat(chart): prepare next upstream operator release'
+          head_sha=$(git rev-parse HEAD)
+          {
+            echo 'Prepares exactly one upstream release in chronological publication order. Review the source, schema changes, and version mapping before merging.'
+            echo
+            cat /tmp/preparation.json
+            echo
+            echo "Validated PR head: $head_sha"
+            echo 'Passed: offline automation tests, render regression tests, Helm lint, and live immutable upstream source verification.'
+            echo
+            echo 'This PR was created with GITHUB_TOKEN. Approve or run required workflows if GitHub requires approval; token-created events may not trigger the usual CI. No automatic merge is enabled.'
+          } > /tmp/upstream-pr.md
+          git push origin "HEAD:refs/heads/$BOT_BRANCH"
+          gh pr create --base "$BASE_BRANCH" --head "$BOT_BRANCH" --title "Prepare Vitess Operator $NEXT_TAG" --body-file /tmp/upstream-pr.md
+      - name: Report preparation failure
+        if: failure()
+        run: |
+          echo '::error::Upstream preparation failed. Review the failed step. Source drift needs manual reconciliation; PR permission failures require repository Settings > Actions > General > Allow GitHub Actions to create and approve pull requests. No PAT is needed.'
+          echo 'Preparation failed; no release was published. For local review run ruby scripts/upstream.rb prepare --dry-run. After a PR creation failure, inspect the bot branch and create its PR manually; this workflow never overwrites an occupied branch.' >> "$GITHUB_STEP_SUMMARY"

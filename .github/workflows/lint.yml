@@ -1,5 +1,7 @@
 name: Lint charts
 on: [push, pull_request]
+permissions:
+  contents: read
 
 jobs:
   lint-test:
@@ -14,6 +16,16 @@ jobs:
         uses: azure/setup-helm@v4.2.0
         with:
           version: v3.17.0
+
+      - name: Run upstream automation tests
+        run: |
+          ruby tests/upstream_test.rb
+          ruby tests/publish_prerelease_test.rb
+
+      - name: Verify current upstream source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ruby scripts/upstream.rb check-current
 
       - name: Run render regression tests
         # GitHub-hosted Ubuntu includes Ruby; tests use only its standard library.
