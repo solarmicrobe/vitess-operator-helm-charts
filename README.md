@@ -12,6 +12,7 @@ Run the dependency-free render regression checks with `ruby tests/render.rb` (re
 
 ```sh
 ruby tests/upstream_test.rb
+ruby tests/publish_prerelease_test.rb
 ruby scripts/upstream.rb check-current
 ruby scripts/upstream.rb detect
 ruby scripts/upstream.rb prepare --dry-run
@@ -29,3 +30,7 @@ Each distinct upstream core version gets a new chart minor, starting with `v2.17
 The daily **Monitor upstream operator releases** workflow validates current source, then prepares and validates one PR on a deterministic `automation/upstream-<tag>` branch (for example, `automation/upstream-v2.17.2`) using only `GITHUB_TOKEN`. Any open PR from an in-repository branch with the reserved `automation/upstream-` prefix is left for review before another release is queued. Each release uses its own branch, so merged branches can remain without blocking future updates. If the target release branch exists without an open PR, preparation fails safely; inspect it and open its PR manually after a creation failure. Enable **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests** and allow job write permissions. Organization policy can block this setting; the failed workflow remains the notification fallback. No personal access token or automatic merge is required.
 
 Bot PRs may require workflow approval, and events caused by `GITHUB_TOKEN` may not start ordinary CI. The preparation job runs automation tests, render tests, Helm lint, and live source verification before pushing, and records the validated head SHA in the PR. Reviewers must approve/run any required workflows and meet branch protection before merging. Preparing or merging a PR does not itself authorize bypassing the repository's release checks.
+
+GitHub [automatically disables scheduled workflows in public repositories after 60 days without repository activity](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows). If monitoring stops, re-enable it in the Actions tab or run `gh workflow enable monitor-upstream.yml`; run `gh workflow run monitor-upstream.yml` for a manual check.
+
+Prerelease publication creates a draft marked as a prerelease and not latest before publishing, merges its chart into the Helm repository index, and explicitly refreshes GitHub Pages.
